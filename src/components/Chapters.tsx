@@ -1,0 +1,35 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import type {Language} from "@/lib/copy";
+import type {LandmarkId} from "@/lib/town";
+const pairs=["♡","✦","☕","❄"];
+const initialDeck=[0,3,1,2,3,0,2,1];
+function shuffle(){const a=[0,0,1,1,2,2,3,3];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function MatchGame({lang}:{lang:Language}){
+ const mn=lang==="mn",tr=(a:string,b:string)=>mn?a:b;
+ const [deck,setDeck]=useState(initialDeck),[opened,setOpened]=useState<number[]>([]),[matched,setMatched]=useState<number[]>([]),[moves,setMoves]=useState(0);
+ const timer=useRef<number|null>(null);
+ const lock=useRef(false);
+ useEffect(()=>()=>{if(timer.current!==null)window.clearTimeout(timer.current)},[]);
+ const select=(i:number)=>{
+  if(lock.current||matched.includes(i)||opened.includes(i))return;
+  if(opened.length===0){setOpened([i]);return;}
+  const j=opened[0];lock.current=true;setOpened([j,i]);setMoves(v=>v+1);
+  timer.current=window.setTimeout(()=>{if(deck[j]===deck[i])setMatched(v=>[...v,j,i]);setOpened([]);lock.current=false;timer.current=null},800);
+ };
+ const reset=()=>{if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;lock.current=false;setDeck(shuffle());setOpened([]);setMatched([]);setMoves(0)};
+ return <section className="memory-game"><div className="game-head"><h3>{tr("Хос дүрсийг олоорой","Find the matching pairs")}</h3><span>{matched.length/2}/4 · {moves} {tr("оролдлого","moves")}</span></div><p>{tr("Хамтдаа тоглоод ижил дүрсүүдийг цуглуулаарай.","Play together and collect the matching symbols.")}</p><div className="memory-grid">{deck.map((v,i)=><button key={i} type="button" disabled={matched.includes(i)||opened.length===2} onClick={()=>select(i)} aria-label={tr("Карт","Card")+" "+(i+1)+(opened.includes(i)||matched.includes(i)?" "+pairs[v]:"")} className={matched.includes(i)?"matched":opened.includes(i)?"revealed":""}>{matched.includes(i)||opened.includes(i)?pairs[v]:"✧"}</button>)}</div><p role="status">{matched.length===8?tr("Дөрвөн хосыг хамтдаа оллоо! ♡","You found all four pairs! ♡"):""}</p><button className="chapter-secondary" onClick={reset}>{tr("Дахин тоглох","Play again")}</button></section>
+}
+export default function Chapters({lang,chapter,paused,onClose,onPlan}:{lang:Language;chapter:LandmarkId;paused:boolean;onClose:()=>void;onPlan:()=>void}){
+ const mn=lang==="mn",tr=(a:string,b:string)=>mn?a:b;
+ const d=useRef<HTMLDialogElement>(null);
+ const [letter,setLetter]=useState(false),[drink,setDrink]=useState(""),[stars,setStars]=useState<number[]>([]);
+ useEffect(()=>{const el=d.current;el?.showModal();return ()=>el?.close()},[]);
+ const messages=mn?["Чамтай танилцсандаа баяртай байна.","Хамтдаа инээх олон өдөр байгаасай.","Чиний хүсэл мөрөөдөл чухал.","Яарах хэрэггүй. Өөрийнхөөрөө байгаарай.","Цастай орой нэг аяга халуун шоколад уу?","Шинэ дурсамж хамтдаа бүтээцгээе.","Чамд тохирох өдөр уулзъя."]:["I am glad we met.","Here is to more laughter together.","Your dreams matter.","No rush. Just be yourself.","Hot chocolate on a snowy evening?","Let us make some new memories.","Let's meet when it suits you."];
+ return <dialog ref={d} className={"chapter-dialog"+(paused?" motion-off":"")} onCancel={e=>{e.preventDefault();onClose()}} aria-labelledby="chapter-title"><article className="chapter-shell"><header className="meeting-top"><div className="meeting-brand"><span>✧</span><div>THE BRIDGE BETWEEN US<small>WINTER TOWN</small></div></div><button className="meeting-icon" onClick={onClose} aria-label={tr("Хаах","Close")}>×</button></header>
+ {chapter==="square"&&<><div className="chapter-art square-art" aria-hidden="true"><div className="scene-glow"/><div className="mini-person person-a"><i/><b/><span/></div><div className="mini-person person-b"><i/><b/><span/></div><div className="art-heart">♡</div></div><h2 id="chapter-title">{tr("Хоёр зам, нэг уулзах цэг.","Two paths, one meeting point.")}</h2><p>{tr("Бидний хамтын аялал эндээс эхэлж болох юм.","Our little journey could begin here.")}</p><MatchGame lang={lang}/></>}
+ {chapter==="cafe"&&<><div className="chapter-art cafe-art" aria-hidden="true"><div className="cafe-window"/><div className="cafe-table"/><div className="cafe-mug mug-a"><i/></div><div className="cafe-mug mug-b"><i/></div><div className="cafe-steam">∿ ∿</div></div><h2 id="chapter-title">{tr("Бидний бяцхан кафе.","Our little café.")}</h2><p>{tr("Цас бударсан орой халуун зүйл уух уу?","Something warm on a snowy evening?")}</p><div className="chapter-options">{([["chocolate",tr("Халуун шоколад","Hot chocolate")],["coffee",tr("Кофе","Coffee")],["tea",tr("Цай","Tea")]] as const).map(([id,name])=><button key={id} aria-pressed={drink===id} onClick={()=>setDrink(id)}>{name}</button>)}</div>{drink&&<p role="status">{tr("Сайхан сонголт! Бодит уулзалтын төлөвлөгөөнд нэмж болно.","Lovely choice! You can include it in the real meeting proposal.")} ♡</p>}</>}
+ {chapter==="pavilion"&&<><div className="chapter-art museum-art" aria-hidden="true">{[0,1,2].map(i=><div className="art-frame" key={i}><span>{["✧","♡","✦"][i]}</span></div>)}</div><h2 id="chapter-title">{tr("Ирээдүйн дурсамжийн музей.","Museum of future memories.")}</h2><div className="memory-frames">{(mn?["Анхны уулзалт","Хамт авах зураг","Дараагийн аялал"]:["Our first meeting","A picture together","A future adventure"]).map((x,i)=><div key={x}><span>{["✧","♡","✦"][i]}</span><p>{x}</p><small>{tr("Хараахан бүтээгээгүй","Yet to be made")}</small></div>)}</div><button className="chapter-secondary" onClick={()=>setLetter(v=>!v)} aria-expanded={letter}>{letter?tr("Захидал хаах","Close letter"):tr("Виртуал захидал нээх","Open the letter")} ♡</button>{letter&&<blockquote className="virtual-letter"><span>Bayrtsetseg,</span><p>{tr("Чамтай илүү сайн танилцаж, хамтдаа сайхан цаг өнгөрүүлэхийг хүсэж байна. Чамд тохирох үед уулзъя. Ямар ч хариулт өгсөн ч би хүндэтгэнэ.","I would love to get to know you better and spend some lovely time together. Let us meet whenever you feel comfortable. Whatever your answer, I respect it.")}</p><small>♡</small></blockquote>}</>}
+ {chapter==="stars"&&<><div className="chapter-art star-art"><div className="scene-glow"/>{messages.map((_,i)=><button key={i} className={"secret-star star-"+i+(stars.includes(i)?" found":"")} aria-label={tr("Нууц од","Secret star")+" "+(i+1)} aria-pressed={stars.includes(i)} onClick={()=>setStars(s=>s.includes(i)?s:[...s,i])}>{stars.includes(i)?"★":"✧"}</button>)}</div><h2 id="chapter-title">{tr("Одод бидэнд юу хэлэх бол?","What do the stars wish for us?")}</h2><p>{tr("Од бүрийг товшоод нууц зурвасыг нээгээрэй.","Touch each star to reveal its message.")} · {stars.length}/7</p><div className="star-messages" aria-live="polite">{stars.map(i=><p key={i}>✧ {messages[i]}</p>)}</div></>}
+ <div className="chapter-actions"><button className="meeting-primary" onClick={onPlan}>{tr("Уулзах өдрөө сонгох","Plan our meeting")} ♡</button><button className="meeting-secondary" onClick={onClose}>{tr("Хот руу буцах","Return to town")}</button></div></article></dialog>
+}
